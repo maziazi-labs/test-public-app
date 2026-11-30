@@ -1,0 +1,16 @@
+name: CD Test (manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  cd-be:
+    uses: maziazi-labs/ci-templates/.github/workflows/cd-backend-docker.yml@v1
+    with:
+      version-tag: v0.0.0-test
+      migrate-command: node -e "console.log('migration ok')"
+      health-url: https://example.com
