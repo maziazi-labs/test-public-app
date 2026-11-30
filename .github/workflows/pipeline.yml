@@ -1,0 +1,40 @@
+name: App CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      force-github-runner:
+        description: "Check when the Mac/VPS runner is offline (force GitHub-hosted fallback)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  ci:
+    uses: maziazi-labs/ci-templates/.github/workflows/ci-universal.yml@v1
+    with:
+      use-self-hosted: ${{ !inputs.force-github-runner }}
+      container-image: mirror.gcr.io/library/node:22-bookworm-slim
+      test-command: |
+        npm ci
+        npm run lint
+        npm test
+
+  cd:
+    needs: ci
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    uses: maziazi-labs/ci-templates/.github/workflows/cd-docker.yml@v1
+    with:
+      use-self-hosted: ${{ !inputs.force-github-runner }}
+      platforms: linux/amd64
