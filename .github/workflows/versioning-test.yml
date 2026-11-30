@@ -1,0 +1,16 @@
+name: Versioning Test (manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  versioning:
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: maziazi-labs/ci-templates/.github/workflows/cd-versioning.yml@v1
+    with:
+      release-type: node
