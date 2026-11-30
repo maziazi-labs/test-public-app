@@ -1,0 +1,31 @@
+name: Release Chain Test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  versioning:
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: maziazi-labs/ci-templates/.github/workflows/cd-versioning.yml@v1
+    with:
+      release-type: node
+
+  cd-be:
+    needs: versioning
+    if: needs.versioning.outputs.release_created == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: maziazi-labs/ci-templates/.github/workflows/cd-backend-docker.yml@v1
+    secrets: inherit
+    with:
+      version-tag: ${{ needs.versioning.outputs.tag_name }}
+      migrate-command: node -e "console.log('migration ok')"
+      health-url: https://example.com
