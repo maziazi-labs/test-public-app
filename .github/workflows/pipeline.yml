@@ -3,8 +3,16 @@ name: App CI/CD
 on:
   pull_request:
     branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.gitignore'
   push:
     branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.gitignore'
   workflow_dispatch:
     inputs:
       force-github-runner:
@@ -21,18 +29,27 @@ permissions:
   packages: write
 
 jobs:
+  secrets:
+    uses: maziazi-labs/ci-templates/.github/workflows/secret-scan.yml@v1
+    with:
+      use-self-hosted: ${{ !inputs.force-github-runner }}
+
   ci:
     uses: maziazi-labs/ci-templates/.github/workflows/ci-universal.yml@v1
     with:
       use-self-hosted: ${{ !inputs.force-github-runner }}
       container-image: mirror.gcr.io/library/node:22-bookworm-slim
+      # Lint, type check, tests, then a build dry-run so a broken build never reaches main.
+      # `--if-present` skips scripts the project does not define.
       test-command: |
         npm ci
         npm run lint
+        npm run typecheck --if-present
         npm test
+        npm run build --if-present
 
   cd:
-    needs: ci
+    needs: [secrets, ci]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     uses: maziazi-labs/ci-templates/.github/workflows/cd-docker.yml@v1
     with:

@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "lint": "node --check index.js",
-    "test": "node --test"
+    "typecheck": "node --check index.js && node --check index.test.js",
+    "test": "node --test",
+    "build": "node -e \"require('./index.js')\""
   }
 }
