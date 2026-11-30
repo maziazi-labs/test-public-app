@@ -20,10 +20,7 @@ on:
         type: boolean
         default: false
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
+# No workflow-level `concurrency`: cancelling a run would also cancel an in-flight deploy.
 permissions:
   contents: read
   packages: write
@@ -35,6 +32,9 @@ jobs:
       use-self-hosted: ${{ !inputs.force-github-runner }}
 
   ci:
+    concurrency:
+      group: ci-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     uses: maziazi-labs/ci-templates/.github/workflows/ci-universal.yml@v1
     with:
       use-self-hosted: ${{ !inputs.force-github-runner }}
