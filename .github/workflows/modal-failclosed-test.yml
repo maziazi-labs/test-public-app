@@ -1,0 +1,13 @@
+name: Modal Fail-Closed Test (temporary)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  modal:
+    uses: maziazi-labs/ci-templates/.github/workflows/cd-ai-gpu.yml@v1
+    with:
+      entrypoint: app.py
