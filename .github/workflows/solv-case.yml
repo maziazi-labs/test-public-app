@@ -1,0 +1,77 @@
+name: Solv Case (temporary)
+
+on:
+  workflow_dispatch:
+    inputs:
+      break-forbidden-files:
+        description: "Simulate a failing repo-local job to prove the gate turns red"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  # Same job names as solv's required checks: the composite keeps `name:` in the repo's hands.
+  secret-scan:
+    name: secret scan
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: maziazi-labs/ci-templates/.github/actions/secret-scan@feat/adaptable-blocks
+
+  forbidden-files:
+    name: forbidden files
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reject committed state and env files
+        env:
+          BREAK: ${{ inputs.break-forbidden-files }}
+        run: |
+          if [ "$BREAK" = "true" ]; then
+            echo "::error::simulated forbidden file"
+            exit 1
+          fi
+          if git ls-files --error-unmatch .env solv_state.json 2>/dev/null; then
+            echo "::error::.env or solv_state.json is tracked"
+            exit 1
+          fi
+
+  test:
+    uses: maziazi-labs/ci-templates/.github/workflows/ci-universal.yml@feat/adaptable-blocks
+    with:
+      container-image: mirror.gcr.io/library/node:22-bookworm-slim
+      test-command: |
+        npm ci
+        npm test
+
+  smoke:
+    name: healthz smoke
+    needs: [test]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: node index.js
+
+  docker-build:
+    name: docker build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maziazi-labs/ci-templates/.github/actions/docker-publish@feat/adaptable-blocks
+        with:
+          image-name: labs-case
+          push: "false"
+
+  ci-gate:
+    name: ci gate
+    if: always()
+    needs: [secret-scan, forbidden-files, test, smoke, docker-build]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: maziazi-labs/ci-templates/.github/actions/ci-gate@feat/adaptable-blocks
+        with:
+          needs-json: ${{ toJSON(needs) }}

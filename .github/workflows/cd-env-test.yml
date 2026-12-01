@@ -1,0 +1,20 @@
+name: CD Environment Test (temporary)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  with-env:
+    uses: maziazi-labs/ci-templates/.github/workflows/cd-backend-docker.yml@feat/adaptable-blocks
+    with:
+      image-name: labs-env-test
+      environment: staging
+      version-tag: v0.0.0-env
+
+  without-env:
+    needs: with-env
+    uses: maziazi-labs/ci-templates/.github/workflows/cd-backend-docker.yml@feat/adaptable-blocks
