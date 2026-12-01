@@ -10,7 +10,8 @@ permissions:
 jobs:
   cd-be:
     uses: maziazi-labs/ci-templates/.github/workflows/cd-backend-docker.yml@v1
-    secrets: inherit
+    secrets:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
     with:
       version-tag: v0.0.0-test
       migrate-command: node -e "console.log('migration ok')"
