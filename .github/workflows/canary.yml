@@ -1,0 +1,31 @@
+name: Canary (v1-next)
+
+# Dispatched by scripts/release-templates.sh before the floating v1 tag is moved.
+# Public repo: every job must stay on GitHub-hosted runners and run without a container by default.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    uses: maziazi-labs/ci-templates/.github/workflows/secret-scan.yml@v1-next
+
+  ci:
+    uses: maziazi-labs/ci-templates/.github/workflows/ci-universal.yml@v1-next
+    with:
+      test-command: |
+        . /etc/os-release && echo "os: $PRETTY_NAME"
+        echo "runner: $RUNNER_NAME"
+        case "$RUNNER_NAME" in labs-mac-*) echo "::error::public repo reached the self-hosted runner"; exit 1;; esac
+
+  ci-gate:
+    name: ci gate
+    if: always()
+    needs: [secrets, ci]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: maziazi-labs/ci-templates/.github/actions/ci-gate@v1-next
+        with:
+          needs-json: ${{ toJSON(needs) }}
